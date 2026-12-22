@@ -16,12 +16,14 @@ let failures = 0;
 const ok = (cond, what) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`); if (!cond) failures++; };
 
 let ws;
-for (let i = 0; i < 60 && !ws; i++) {
+// Chrome can take more than 15 s to open its DevTools port on a busy runner.
+for (let i = 0; i < 240 && !ws; i++) {
   try {
     const t = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
     ws = new WebSocket(t.find((x) => x.type === 'page').webSocketDebuggerUrl);
   } catch { await sleep(250); }
 }
+if (!ws) { console.log('FAIL chrome DevTools endpoint did not come up within 60 s'); chrome.kill(); rmSync(profile, { recursive: true, force: true }); process.exit(1); }
 await new Promise((r) => { ws.onopen = r; });
 let id = 0;
 const pending = new Map();
